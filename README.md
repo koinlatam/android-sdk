@@ -2,7 +2,8 @@
 
 KoinFingerprinter is an Android library written in Kotlin. It gathers configurable device, app, network, behavioral, and integrity signals, then sends the resulting fingerprint payload to the configured Koin endpoint.
 
-**Current source version:** `1.4.0`  
+**Current source version:** `2.0.0`  
+**Schema version (emitted payload):** `2.0`  
 **Minimum Android version:** API 24 (Android 7.0)  
 **Source repository:** [github.com/koinlatam/android-sdk](https://github.com/koinlatam/android-sdk)
 
@@ -138,13 +139,21 @@ KoinFingerprinter.profile(applicationContext, "YOUR_SESSION_ID")
 
 The SDK persists its session ID and reuses it until it expires after two hours. The explicit-ID overload stores the supplied ID and returns no value. Each call starts a new asynchronous collection and send.
 
-The outgoing payload contains the SDK and schema versions, organization and session IDs, execution metrics, and the collected mobile-application data.
+The outgoing payload contains the SDK and schema versions, organization and user IDs, session ID, execution metrics, and the collected device and mobile-application data. In schema `2.0` the payload has two top-level data blocks: `mobile` (the collected categories) and `deviceInfo` (device identity, battery, and screen, emitted at the root as a sibling of `mobile`). The former `mobileApplication` block no longer exists.
 
 ## Data configuration
 
-`FingerprintConfig` has configuration groups for `accounts`, `application`, `behavioral`, `calendar`, `connectivity`, `contacts`, `device`, `environment`, `hardware`, `installedApps`, `integrity`, `location`, `media`, `operativeSystem`, `screen`, `security`, `sensors`, and `telecom`. Each group provides an `enabled` switch and, for most groups, individual Boolean field switches.
+`FingerprintConfig` has configuration groups for `accounts`, `appCategoryCounts`, `application`, `behavioral`, `calendar`, `connectivity`, `contacts`, `device`, `environment`, `hardware`, `installedApps`, `integrity`, `location`, `media`, `operativeSystem`, `permissions`, `sensors`, and `telecom`. Each group provides an `enabled` switch and, for most groups, individual Boolean field switches.
 
-Most groups and fields are enabled by default. `calendar` and `media` are disabled by default. Geographic coordinates are also disabled unless both the top-level `geoLocationEnabled` argument and `config.location.geoLocationEnabled` are true.
+Schema `2.0` config changes from `1.0`:
+- `security` was removed — its switches were merged into `integrity`.
+- `screen` is no longer a top-level group — it is a nested `screen` property on `DeviceConfig`.
+- `appCategoryCounts` and `permissions` are new groups.
+- `hardware.availableSensorNames` moved to `sensors.availableSensorNames`.
+- `installedApps` no longer carries the ten `quantityInstalledApps*` toggles — those moved to `appCategoryCounts` (`finance`, `games`, `shopping`, `loans`, `betting`, `social`, `messaging`, `government`, `driver`, `deviceManipulation`).
+- `connectivity` field names follow the `2.0` output renames: `isWifi` (was `wifi`), `networkType` (was `connectionType`), `isDualSimActive` (was `dualSimActive`). `locationServices` was replaced by individual `country` and `city` toggles.
+
+Most groups and fields are enabled by default. In schema `2.0`, `calendar` and `media` are enabled by default (they were disabled in `1.0`). Geographic coordinates are disabled unless both the top-level `geoLocationEnabled` argument and `config.location.geoLocationEnabled` are true.
 
 ```kotlin
 import br.com.koin.android_sdk.config.BehavioralConfig
@@ -229,4 +238,4 @@ The SDK module is built with compile SDK 36 and declares minimum SDK 24. A host 
 
 ## Version
 
-The current module source sets `sdkVersion` to `1.4.0`. Check with Koin for the published release or Maven package corresponding to the source you integrate.
+The current module source sets `sdkVersion` to `2.0.0` and emits payloads with `schemaVersion` = `"2.0"`. Check with Koin for the published release or Maven package corresponding to the source you integrate.
